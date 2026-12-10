@@ -3,8 +3,21 @@ import Specificity from '../index.js';
 import { max } from './../util/index.js';
 
 // css-tree keeps the argument of some pseudo-elements as a Raw node.
-// Its value still holds any whitespace and comments around the argument.
-const isUniversalArgument = (node) => node?.value?.replace(/\/\*[\s\S]*?\*\//g, '').trim() === '*';
+// Parse it as a selector, so css-tree drops any whitespace and comments around the argument.
+const isUniversalArgument = (node) => {
+    if (typeof node?.value !== 'string') {
+        return false;
+    }
+
+    try {
+        const argument = parse(node.value, {
+            context: 'selector',
+        });
+        return argument.children.size === 1 && argument.children.first.type === 'TypeSelector' && argument.children.first.name === '*';
+    } catch (e) {
+        return false;
+    }
+};
 
 /** @param {import('css-tree').Selector} selectorAST */
 const calculateForAST = (selectorAST) => {
