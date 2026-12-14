@@ -2,6 +2,23 @@ import parse from 'css-tree/selector-parser';
 import Specificity from '../index.js';
 import { max } from './../util/index.js';
 
+// css-tree keeps the argument of some pseudo-elements as a Raw node.
+// Parse it as a selector, so css-tree drops any whitespace and comments around the argument.
+const isUniversalArgument = (node) => {
+    if (typeof node?.value !== 'string') {
+        return false;
+    }
+
+    try {
+        const argument = parse(node.value, {
+            context: 'selector',
+        });
+        return argument.children.size === 1 && argument.children.first.type === 'TypeSelector' && argument.children.first.name === '*';
+    } catch (e) {
+        return false;
+    }
+};
+
 /** @param {import('css-tree').Selector} selectorAST */
 const calculateForAST = (selectorAST) => {
     // Quit while you're ahead
@@ -153,7 +170,7 @@ const calculateForAST = (selectorAST) => {
                     case 'view-transition-old':
                     case 'view-transition-new':
                         // The specificity of a view-transition selector with a * argument is zero.
-                        if (child.children?.first?.value?.trim() === '*') {
+                        if (isUniversalArgument(child.children?.first)) {
                             break;
                         }
                         // The specificity of a view-transition selector with an argument is the same
@@ -164,7 +181,7 @@ const calculateForAST = (selectorAST) => {
                     case 'highlight':
                         if (child.children?.size > 0) {
                             // The specificity of a ::highlight() selector with a * argument is zero.
-                            if (child.children.first?.value?.trim() === '*') {
+                            if (isUniversalArgument(child.children.first)) {
                                 break;
                             }
                             // The specificity of a ::highlight() selector with a <custom-ident> argument

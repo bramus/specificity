@@ -101,6 +101,12 @@ describe('CALCULATE', () => {
         it('::highlight( * )', () => {
             deepEqual(Specificity.calculate('::highlight( * )')[0].toObject(), { a: 0, b: 0, c: 0 });
         });
+        it('::highlight(/* all */ *)', () => {
+            deepEqual(Specificity.calculate('::highlight(/* all */ *)')[0].toObject(), { a: 0, b: 0, c: 0 });
+        });
+        it('::highlight(/* * */ my-ident)', () => {
+            deepEqual(Specificity.calculate('::highlight(/* * */ my-ident)')[0].toObject(), { a: 0, b: 0, c: 1 });
+        });
     });
 
     describe('Pseudo-Element Selector ::slotted', () => {
@@ -166,6 +172,9 @@ describe('CALCULATE', () => {
         });
         it('::view-transition-group( * )', () => {
             deepEqual(Specificity.calculate('::view-transition-group( * )')[0].toObject(), { a: 0, b: 0, c: 0 });
+        });
+        it('::view-transition-group(* /* all */)', () => {
+            deepEqual(Specificity.calculate('::view-transition-group(* /* all */)')[0].toObject(), { a: 0, b: 0, c: 0 });
         });
     });
 
