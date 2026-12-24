@@ -166,6 +166,7 @@ const calculateForAST = (selectorAST) => {
                         break;
 
                     case 'view-transition-group':
+                    case 'view-transition-group-children':
                     case 'view-transition-image-pair':
                     case 'view-transition-old':
                     case 'view-transition-new':

@@ -144,6 +144,9 @@ describe('CALCULATE', () => {
         it('::view-transition-group(test)', () => {
             deepEqual(Specificity.calculate('::view-transition-group(test)')[0].toObject(), { a: 0, b: 0, c: 1 });
         });
+        it('::view-transition-group-children(test)', () => {
+            deepEqual(Specificity.calculate('::view-transition-group-children(test)')[0].toObject(), { a: 0, b: 0, c: 1 });
+        });
         it('::view-transition-image-pair(test)', () => {
             deepEqual(Specificity.calculate('::view-transition-image-pair(test)')[0].toObject(), { a: 0, b: 0, c: 1 });
         });
@@ -157,6 +160,9 @@ describe('CALCULATE', () => {
         // Specificity is 0,0,0 when name equals *
         it('::view-transition-group(*)', () => {
             deepEqual(Specificity.calculate('::view-transition-group(*)')[0].toObject(), { a: 0, b: 0, c: 0 });
+        });
+        it('::view-transition-group-children(*)', () => {
+            deepEqual(Specificity.calculate('::view-transition-group-children(*)')[0].toObject(), { a: 0, b: 0, c: 0 });
         });
         it('::view-transition-image-pair(*)', () => {
             deepEqual(Specificity.calculate('::view-transition-image-pair(*)')[0].toObject(), { a: 0, b: 0, c: 0 });
