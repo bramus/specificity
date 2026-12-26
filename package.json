@@ -7,23 +7,29 @@
   "module": "./dist/index.js",
   "exports": {
     ".": {
+      "types": "./index.d.ts",
       "browser": "./dist/index.js",
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
     },
     "./core": {
+      "types": "./src/core/index.d.ts",
       "import": "./src/core/index.js"
     },
     "./util": {
+      "types": "./src/util/index.d.ts",
       "import": "./src/util/index.js"
     },
     "./compare": {
+      "types": "./src/util/compare.d.ts",
       "import": "./src/util/compare.js"
     },
     "./filter": {
+      "types": "./src/util/filter.d.ts",
       "import": "./src/util/filter.js"
     },
     "./sort": {
+      "types": "./src/util/sort.d.ts",
       "import": "./src/util/sort.js"
     }
   },

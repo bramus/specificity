@@ -1,6 +1,11 @@
-import { deepEqual } from 'assert';
+import { deepEqual, ok } from 'assert';
+import { existsSync } from 'fs';
+import { dirname, resolve } from 'path';
+import { fileURLToPath } from 'url';
 
 import packageinfo from './../package.json' with { type: 'json' };
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 describe('STANDALONE EXPORTS', async () => {
     const expected = {
@@ -24,6 +29,15 @@ describe('STANDALONE EXPORTS', async () => {
         for (const [key, functions] of Object.entries(expected)) {
             it(`${key} exports ${functions.length} functions (${exported[key]})`, () => {
                 deepEqual(exported[key], functions);
+            });
+        }
+    });
+
+    describe('Every export entry exposes an existing TypeScript declaration file', () => {
+        for (const [key, contents] of Object.entries(packageinfo.exports)) {
+            it(`${key} defines types (${contents.types})`, () => {
+                ok(contents.types);
+                ok(existsSync(resolve(__dirname, '..', contents.types)));
             });
         }
     });
