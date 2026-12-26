@@ -121,6 +121,61 @@ const getNthSelectorList = (node) => {
     return null;
 };
 
+const LEGACY_PSEUDO_ELEMENTS = new Set(['after', 'before', 'first-letter', 'first-line']);
+
+// Check whether a Selector AST contains a pseudo-element (including legacy single-colon forms
+// and nested unforgiving functional pseudo-classes). Pseudo-elements are invalid inside :is(),
+// so forgiving selector list parsing drops any branch containing one.
+// @ref https://drafts.csswg.org/selectors-4/#matches-pseudo
+// @ref https://drafts.csswg.org/selectors-4/#forgiving-selector
+const containsPseudoElement = (selectorAST) => {
+    if (!selectorAST?.children) {
+        return false;
+    }
+
+    let found = false;
+    selectorAST.children.forEach((entry) => {
+        if (found) return;
+
+        if (entry.type === 'PseudoElementSelector') {
+            found = true;
+            return;
+        }
+
+        if (entry.type === 'PseudoClassSelector') {
+            const name = unescapeIdent(entry.name).toLowerCase();
+            if (LEGACY_PSEUDO_ELEMENTS.has(name)) {
+                found = true;
+                return;
+            }
+
+            if ((name === 'not' || name === 'has') && entry.children?.first) {
+                try {
+                    const nested = convertToAST(entry.children.first);
+                    if (nested.type === 'Selector') {
+                        if (containsPseudoElement(nested)) found = true;
+                    } else if (nested.type === 'SelectorList') {
+                        nested.children.forEach((sel) => {
+                            if (!found && containsPseudoElement(sel)) found = true;
+                        });
+                    }
+                } catch (e) {
+                    // Ignore unparseable Raw nodes here
+                }
+            } else if ((name === 'nth-child' || name === 'nth-last-child') && entry.children?.first) {
+                const nthSelector = getNthSelectorList(entry.children.first);
+                if (nthSelector?.children) {
+                    nthSelector.children.forEach((sel) => {
+                        if (!found && containsPseudoElement(sel)) found = true;
+                    });
+                }
+            }
+        }
+    });
+
+    return found;
+};
+
 /** @param {import('css-tree').Selector} selectorAST */
 const calculateForAST = (selectorAST) => {
     // Quit while you're ahead
@@ -158,9 +213,43 @@ const calculateForAST = (selectorAST) => {
                         }
                         break;
 
-                    // “The specificity of an :is(), :not(), or :has() pseudo-class is replaced by the specificity of the most specific complex selector in its selector list argument.“
-                    case '-moz-any':
+                    // “The specificity of an :is() pseudo-class is replaced by the specificity of the most specific complex selector in its selector list argument.”
+                    // Pseudo-elements are not valid inside :is(); because :is() takes a forgiving selector list,
+                    // any complex selector containing a pseudo-element is dropped.
+                    // @ref https://drafts.csswg.org/selectors-4/#matches-pseudo
+                    // @ref https://drafts.csswg.org/selectors-4/#forgiving-selector
+                    // @ref https://drafts.csswg.org/selectors-4/#specificity-rules
                     case 'is':
+                        if (child.children?.first) {
+                            const listAST = convertToAST(child.children.first);
+                            const validSelectors = [];
+                            if (listAST.type === 'Selector') {
+                                if (!containsPseudoElement(listAST)) {
+                                    validSelectors.push(listAST);
+                                }
+                            } else if (listAST.type === 'SelectorList') {
+                                listAST.children.forEach((selectorNode) => {
+                                    if (!containsPseudoElement(selectorNode)) {
+                                        validSelectors.push(selectorNode);
+                                    }
+                                });
+                            }
+
+                            if (validSelectors.length > 0) {
+                                const max1 = max(...validSelectors.map((selectorNode) => calculateForAST(selectorNode)));
+
+                                // Adjust orig specificity
+                                a += max1.a;
+                                b += max1.b;
+                                c += max1.c;
+                            }
+                        }
+
+                        break;
+
+                    // “The specificity of an :is(), :not(), or :has() pseudo-class is replaced by the specificity of the most specific complex selector in its selector list argument.“
+                    // @ref https://drafts.csswg.org/selectors-4/#specificity-rules
+                    case '-moz-any':
                     case 'matches':
                     case 'not':
                     case 'has':
