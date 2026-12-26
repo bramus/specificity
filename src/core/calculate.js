@@ -137,7 +137,27 @@ const calculateForAST = (selectorAST) => {
 
             case 'PseudoElementSelector':
                 switch (child.name.toLowerCase()) {
+                    // The specificity of ::cue() and ::cue-region() is that of a pseudo-element,
+                    // plus the specificity of its selector argument.
+                    // @ref https://w3c.github.io/webvtt/#the-cue-pseudo-element
+                    // @ref https://w3c.github.io/webvtt/#the-cue-region-pseudo-element
+                    case 'cue':
+                    case 'cue-region':
+                        c += 1;
+
+                        if (child.children?.first) {
+                            const argSpecificities = calculate(child.children.first);
+                            if (argSpecificities.length > 0) {
+                                const maxCue = max(...argSpecificities);
+                                a += maxCue.a;
+                                b += maxCue.b;
+                                c += maxCue.c;
+                            }
+                        }
+                        break;
+
                     // “The specificity of ::slotted() is that of a pseudo-element, plus the specificity of its argument.”
+                    // @ref https://drafts.csswg.org/css-scoping-1/#slotted-pseudo
                     case 'slotted':
                         c += 1;
 

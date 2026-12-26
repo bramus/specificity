@@ -109,6 +109,39 @@ describe('CALCULATE', () => {
         });
     });
 
+    describe('Pseudo-Element Selector ::cue and ::cue-region', () => {
+        it('::cue', () => {
+            deepEqual(Specificity.calculate('::cue')[0].toObject(), { a: 0, b: 0, c: 1 });
+        });
+        it('::cue() & do not crash', () => {
+            deepEqual(Specificity.calculate('::cue()')[0].toObject(), { a: 0, b: 0, c: 1 });
+        });
+        it('::cue(b)', () => {
+            deepEqual(Specificity.calculate('::cue(b)')[0].toObject(), { a: 0, b: 0, c: 2 });
+        });
+        it('::cue(.foo)', () => {
+            deepEqual(Specificity.calculate('::cue(.foo)')[0].toObject(), { a: 0, b: 1, c: 1 });
+        });
+        it('::cue(#bar)', () => {
+            deepEqual(Specificity.calculate('::cue(#bar)')[0].toObject(), { a: 1, b: 0, c: 1 });
+        });
+        it('::cue(b, #bar)', () => {
+            deepEqual(Specificity.calculate('::cue(b, #bar)')[0].toObject(), { a: 1, b: 0, c: 1 });
+        });
+        it('::CUE(b)', () => {
+            deepEqual(Specificity.calculate('::CUE(b)')[0].toObject(), { a: 0, b: 0, c: 2 });
+        });
+        it('::cue-region', () => {
+            deepEqual(Specificity.calculate('::cue-region')[0].toObject(), { a: 0, b: 0, c: 1 });
+        });
+        it('::cue-region() & do not crash', () => {
+            deepEqual(Specificity.calculate('::cue-region()')[0].toObject(), { a: 0, b: 0, c: 1 });
+        });
+        it('::cue-region(#bar)', () => {
+            deepEqual(Specificity.calculate('::cue-region(#bar)')[0].toObject(), { a: 1, b: 0, c: 1 });
+        });
+    });
+
     describe('Pseudo-Element Selector ::slotted', () => {
         it('::slotted', () => {
             deepEqual(Specificity.calculate('::slotted')[0].toObject(), { a: 0, b: 0, c: 1 });
