@@ -11,4 +11,5 @@ try {
     console.log(specificities.map((specificity) => `${specificity}`).join('\n'));
 } catch (e) {
     console.error(`❌ ${e.message}`);
+    process.exit(1);
 }

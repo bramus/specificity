@@ -109,6 +109,39 @@ describe('CALCULATE', () => {
         });
     });
 
+    describe('Pseudo-Element Selector ::cue and ::cue-region', () => {
+        it('::cue', () => {
+            deepEqual(Specificity.calculate('::cue')[0].toObject(), { a: 0, b: 0, c: 1 });
+        });
+        it('::cue() & do not crash', () => {
+            deepEqual(Specificity.calculate('::cue()')[0].toObject(), { a: 0, b: 0, c: 1 });
+        });
+        it('::cue(b)', () => {
+            deepEqual(Specificity.calculate('::cue(b)')[0].toObject(), { a: 0, b: 0, c: 2 });
+        });
+        it('::cue(.foo)', () => {
+            deepEqual(Specificity.calculate('::cue(.foo)')[0].toObject(), { a: 0, b: 1, c: 1 });
+        });
+        it('::cue(#bar)', () => {
+            deepEqual(Specificity.calculate('::cue(#bar)')[0].toObject(), { a: 1, b: 0, c: 1 });
+        });
+        it('::cue(b, #bar)', () => {
+            deepEqual(Specificity.calculate('::cue(b, #bar)')[0].toObject(), { a: 1, b: 0, c: 1 });
+        });
+        it('::CUE(b)', () => {
+            deepEqual(Specificity.calculate('::CUE(b)')[0].toObject(), { a: 0, b: 0, c: 2 });
+        });
+        it('::cue-region', () => {
+            deepEqual(Specificity.calculate('::cue-region')[0].toObject(), { a: 0, b: 0, c: 1 });
+        });
+        it('::cue-region() & do not crash', () => {
+            deepEqual(Specificity.calculate('::cue-region()')[0].toObject(), { a: 0, b: 0, c: 1 });
+        });
+        it('::cue-region(#bar)', () => {
+            deepEqual(Specificity.calculate('::cue-region(#bar)')[0].toObject(), { a: 1, b: 0, c: 1 });
+        });
+    });
+
     describe('Pseudo-Element Selector ::slotted', () => {
         it('::slotted', () => {
             deepEqual(Specificity.calculate('::slotted')[0].toObject(), { a: 0, b: 0, c: 1 });
@@ -138,11 +171,23 @@ describe('CALCULATE', () => {
         it('::view-transition', () => {
             deepEqual(Specificity.calculate('::view-transition')[0].toObject(), { a: 0, b: 0, c: 1 });
         });
+        it('::view-transition-old & do not crash', () => {
+            deepEqual(Specificity.calculate('::view-transition-old')[0].toObject(), { a: 0, b: 0, c: 0 });
+        });
         it('::view-transition-old() & do not crash', () => {
-            deepEqual(Specificity.calculate('::view-transition-old()')[0].toObject(), { a: 0, b: 0, c: 1 });
+            deepEqual(Specificity.calculate('::view-transition-old()')[0].toObject(), { a: 0, b: 0, c: 0 });
         });
         it('::view-transition-group(test)', () => {
             deepEqual(Specificity.calculate('::view-transition-group(test)')[0].toObject(), { a: 0, b: 0, c: 1 });
+        });
+        it('::view-transition-group(.cls)', () => {
+            deepEqual(Specificity.calculate('::view-transition-group(.cls)')[0].toObject(), { a: 0, b: 0, c: 1 });
+        });
+        it('::view-transition-group(*.cls)', () => {
+            deepEqual(Specificity.calculate('::view-transition-group(*.cls)')[0].toObject(), { a: 0, b: 0, c: 1 });
+        });
+        it('::view-transition-group(test.cls)', () => {
+            deepEqual(Specificity.calculate('::view-transition-group(test.cls)')[0].toObject(), { a: 0, b: 0, c: 1 });
         });
         it('::view-transition-group-children(test)', () => {
             deepEqual(Specificity.calculate('::view-transition-group-children(test)')[0].toObject(), { a: 0, b: 0, c: 1 });
@@ -230,6 +275,33 @@ describe('CALCULATE', () => {
     describe('CSS :is(), :matches(), :-moz-any = Specificity of the most specific complex selector in its selector list argument', () => {
         it(':is(#foo, .bar, baz) = (1,0,0)', () => {
             deepEqual(Specificity.calculate(':is(#foo, .bar, baz)')[0].toObject(), { a: 1, b: 0, c: 0 });
+        });
+        it(':is(#a::before, .b) = (0,1,0) (drops invalid pseudo-element branch)', () => {
+            deepEqual(Specificity.calculate(':is(#a::before, .b)')[0].toObject(), { a: 0, b: 1, c: 0 });
+        });
+        it(':is(::before) = (0,0,0)', () => {
+            deepEqual(Specificity.calculate(':is(::before)')[0].toObject(), { a: 0, b: 0, c: 0 });
+        });
+        it('div:is(::before) = (0,0,1)', () => {
+            deepEqual(Specificity.calculate('div:is(::before)')[0].toObject(), { a: 0, b: 0, c: 1 });
+        });
+        it(':is(:before, .b) = (0,1,0)', () => {
+            deepEqual(Specificity.calculate(':is(:before, .b)')[0].toObject(), { a: 0, b: 1, c: 0 });
+        });
+        it(':is(:not(#a::before), .b) = (0,1,0)', () => {
+            deepEqual(Specificity.calculate(':is(:not(#a::before), .b)')[0].toObject(), { a: 0, b: 1, c: 0 });
+        });
+        it(':is(:has(#a::after), .b) = (0,1,0)', () => {
+            deepEqual(Specificity.calculate(':is(:has(#a::after), .b)')[0].toObject(), { a: 0, b: 1, c: 0 });
+        });
+        it(':is(:nth-child(2n of #a::before), .b) = (0,1,0)', () => {
+            deepEqual(Specificity.calculate(':is(:nth-child(2n of #a::before), .b)')[0].toObject(), { a: 0, b: 1, c: 0 });
+        });
+        it(':is(#a:where(::before), .b) = (1,0,0)', () => {
+            deepEqual(Specificity.calculate(':is(#a:where(::before), .b)')[0].toObject(), { a: 1, b: 0, c: 0 });
+        });
+        it(':is(#a:is(::before), .b) = (1,0,0)', () => {
+            deepEqual(Specificity.calculate(':is(#a:is(::before), .b)')[0].toObject(), { a: 1, b: 0, c: 0 });
         });
         it(':matches(#foo, .bar, baz) = (1,0,0)', () => {
             deepEqual(Specificity.calculate(':matches(#foo, .bar, baz)')[0].toObject(), { a: 1, b: 0, c: 0 });
@@ -321,13 +393,79 @@ describe('CALCULATE', () => {
         });
     });
 
+    describe('Escaped pseudo-class and pseudo-element names', () => {
+        it(':\\where(#id) = (0,0,0)', () => {
+            deepEqual(Specificity.calculate(':\\where(#id)')[0].toObject(), { a: 0, b: 0, c: 0 });
+        });
+        it(':w\\68 ere(#id) = (0,0,0)', () => {
+            deepEqual(Specificity.calculate(':w\\68 ere(#id)')[0].toObject(), { a: 0, b: 0, c: 0 });
+        });
+        it(':\\is(#id) = (1,0,0)', () => {
+            deepEqual(Specificity.calculate(':\\is(#id)')[0].toObject(), { a: 1, b: 0, c: 0 });
+        });
+        it(':\\not(#id) = (1,0,0)', () => {
+            deepEqual(Specificity.calculate(':\\not(#id)')[0].toObject(), { a: 1, b: 0, c: 0 });
+        });
+        it(':\\has(#id) = (1,0,0)', () => {
+            deepEqual(Specificity.calculate(':\\has(#id)')[0].toObject(), { a: 1, b: 0, c: 0 });
+        });
+        it(':\\nth-child(2n of #id) = (1,1,0)', () => {
+            deepEqual(Specificity.calculate(':\\nth-child(2n of #id)')[0].toObject(), { a: 1, b: 1, c: 0 });
+        });
+        it(':\\host(#id) = (1,1,0)', () => {
+            deepEqual(Specificity.calculate(':\\host(#id)')[0].toObject(), { a: 1, b: 1, c: 0 });
+        });
+        it(':\\62 efore = (0,0,1)', () => {
+            deepEqual(Specificity.calculate(':\\62 efore')[0].toObject(), { a: 0, b: 0, c: 1 });
+        });
+        it(':bef\\ore = (0,0,1)', () => {
+            deepEqual(Specificity.calculate(':bef\\ore')[0].toObject(), { a: 0, b: 0, c: 1 });
+        });
+        it('::\\slotted(#id) = (1,0,1)', () => {
+            deepEqual(Specificity.calculate('::\\slotted(#id)')[0].toObject(), { a: 1, b: 0, c: 1 });
+        });
+        it('::\\view-transition-group(*) = (0,0,0)', () => {
+            deepEqual(Specificity.calculate('::\\view-transition-group(*)')[0].toObject(), { a: 0, b: 0, c: 0 });
+        });
+        it('::\\highlight(*) = (0,0,0)', () => {
+            deepEqual(Specificity.calculate('::\\highlight(*)')[0].toObject(), { a: 0, b: 0, c: 0 });
+        });
+        it('::\\63 ue(b) = (0,0,2)', () => {
+            deepEqual(Specificity.calculate('::\\63 ue(b)')[0].toObject(), { a: 0, b: 0, c: 2 });
+        });
+        it('::c\\ue(b) = (0,0,2)', () => {
+            deepEqual(Specificity.calculate('::c\\ue(b)')[0].toObject(), { a: 0, b: 0, c: 2 });
+        });
+    });
+
     // @ref https://developer.mozilla.org/en-US/docs/Web/CSS/Type_selectors#namespaces
     describe('Namespaced Selectors', () => {
         it('ns|* = (0,0,0)', () => {
             deepEqual(Specificity.calculate('ns|*')[0].toObject(), { a: 0, b: 0, c: 0 });
         });
+        it('*|* = (0,0,0)', () => {
+            deepEqual(Specificity.calculate('*|*')[0].toObject(), { a: 0, b: 0, c: 0 });
+        });
+        it('|* = (0,0,0)', () => {
+            deepEqual(Specificity.calculate('|*')[0].toObject(), { a: 0, b: 0, c: 0 });
+        });
+        it('a\\|b|* = (0,0,0)', () => {
+            deepEqual(Specificity.calculate('a\\|b|*')[0].toObject(), { a: 0, b: 0, c: 0 });
+        });
+        it('a\\\\|* = (0,0,0)', () => {
+            deepEqual(Specificity.calculate('a\\\\|*')[0].toObject(), { a: 0, b: 0, c: 0 });
+        });
         it('ns|a = (0,0,1)', () => {
             deepEqual(Specificity.calculate('ns|a')[0].toObject(), { a: 0, b: 0, c: 1 });
+        });
+        it('a\\|b|div = (0,0,1)', () => {
+            deepEqual(Specificity.calculate('a\\|b|div')[0].toObject(), { a: 0, b: 0, c: 1 });
+        });
+        it('ns|\\* = (0,0,1)', () => {
+            deepEqual(Specificity.calculate('ns|\\*')[0].toObject(), { a: 0, b: 0, c: 1 });
+        });
+        it('\\* = (0,0,1)', () => {
+            deepEqual(Specificity.calculate('\\*')[0].toObject(), { a: 0, b: 0, c: 1 });
         });
     });
 
@@ -338,9 +476,12 @@ describe('CALCULATE', () => {
         });
     });
 
-    describe('Calculate accepts an empty value', () => {
+    describe('Calculate accepts an empty or whitespace-only value', () => {
         it('"" = []', () => {
             deepEqual(Specificity.calculate(''), []);
+        });
+        it('"   " = []', () => {
+            deepEqual(Specificity.calculate('   '), []);
         });
     });
 
@@ -382,6 +523,74 @@ describe('CALCULATE_FOR_SELECTOR_AST', () => {
         });
         it('.foo :is(.bar, #baz) = (1,1,0)', () => {
             deepEqual(Specificity.calculateForAST(parse('.foo :is(.bar, #baz)', { context: 'selector' })).toObject(), { a: 1, b: 1, c: 0 });
+        });
+    });
+
+    describe('Edge cases with empty lists and Raw AST children', () => {
+        it(':is() with empty SelectorList does not crash', () => {
+            const ast = {
+                type: 'Selector',
+                children: [
+                    {
+                        type: 'PseudoClassSelector',
+                        name: 'is',
+                        children: { first: { type: 'SelectorList', children: [] } },
+                    },
+                ],
+            };
+            deepEqual(Specificity.calculateForAST(ast).toObject(), { a: 0, b: 0, c: 0 });
+        });
+        it(':is() with empty Raw child does not crash', () => {
+            const ast = {
+                type: 'Selector',
+                children: [
+                    {
+                        type: 'PseudoClassSelector',
+                        name: 'is',
+                        children: { first: { type: 'Raw', value: '' } },
+                    },
+                ],
+            };
+            deepEqual(Specificity.calculateForAST(ast).toObject(), { a: 0, b: 0, c: 0 });
+        });
+        it(':host() with Raw child', () => {
+            const ast = {
+                type: 'Selector',
+                children: [
+                    {
+                        type: 'PseudoClassSelector',
+                        name: 'host',
+                        children: { first: { type: 'Raw', value: '#foo.bar' } },
+                    },
+                ],
+            };
+            deepEqual(Specificity.calculateForAST(ast).toObject(), { a: 1, b: 2, c: 0 });
+        });
+        it('::slotted() with Raw child', () => {
+            const ast = {
+                type: 'Selector',
+                children: [
+                    {
+                        type: 'PseudoElementSelector',
+                        name: 'slotted',
+                        children: { first: { type: 'Raw', value: 'div#foo' } },
+                    },
+                ],
+            };
+            deepEqual(Specificity.calculateForAST(ast).toObject(), { a: 1, b: 0, c: 2 });
+        });
+        it(':nth-child() with Raw child', () => {
+            const ast = {
+                type: 'Selector',
+                children: [
+                    {
+                        type: 'PseudoClassSelector',
+                        name: 'nth-child',
+                        children: { first: { type: 'Raw', value: '2n+1 of #foo, .bar' } },
+                    },
+                ],
+            };
+            deepEqual(Specificity.calculateForAST(ast).toObject(), { a: 1, b: 1, c: 0 });
         });
     });
 });
@@ -529,6 +738,13 @@ describe('SORT', () => {
                 sortedHighToLow,
             );
         });
+        it('sortDesc preserves input order for equal specificities', () => {
+            const equalObjects = Specificity.calculate('#a, #b, .c');
+            deepEqual(
+                Specificity.sortDesc(...equalObjects).map((s) => s.selectorString()),
+                ['#a', '#b', '.c'],
+            );
+        });
     });
 });
 
@@ -550,6 +766,10 @@ describe('FILTER', () => {
     describe('max (using Specificity Instances)', () => {
         it('max(notSortedObjects)', () => {
             deepEqual(Specificity.max(...notSortedObjects).value, sHigh);
+        });
+        it('max preserves first item on equal specificities', () => {
+            const [s1, s2] = Specificity.calculate('#a, #b');
+            deepEqual(Specificity.max(s1, s2).selectorString(), '#a');
         });
     });
 

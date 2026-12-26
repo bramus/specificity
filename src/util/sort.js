@@ -1,13 +1,11 @@
 import { compare } from './compare.js';
 
 const sort = (specificities, order = 'ASC') => {
-    const sorted = specificities.sort(compare);
-
     if (order === 'DESC') {
-        return sorted.reverse();
+        return specificities.sort((s1, s2) => compare(s2, s1));
     }
 
-    return sorted;
+    return specificities.sort(compare);
 };
 
 const sortAsc = (...specificities) => {

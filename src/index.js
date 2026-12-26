@@ -12,13 +12,23 @@ class NotAllowedError extends Error {
 }
 
 class Specificity {
+    #value;
+
     constructor(value, selector = null) {
-        this.value = value;
+        this.#value = Object.freeze({ a: value.a, b: value.b, c: value.c });
         this.selector = selector;
     }
 
+    get value() {
+        return this.#value;
+    }
+
+    set value(val) {
+        throw new NotAllowedError();
+    }
+
     get a() {
-        return this.value.a;
+        return this.#value.a;
     }
 
     set a(val) {
@@ -26,7 +36,7 @@ class Specificity {
     }
 
     get b() {
-        return this.value.b;
+        return this.#value.b;
     }
 
     set b(val) {
@@ -34,7 +44,7 @@ class Specificity {
     }
 
     get c() {
-        return this.value.c;
+        return this.#value.c;
     }
 
     set c(val) {
