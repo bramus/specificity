@@ -171,11 +171,23 @@ describe('CALCULATE', () => {
         it('::view-transition', () => {
             deepEqual(Specificity.calculate('::view-transition')[0].toObject(), { a: 0, b: 0, c: 1 });
         });
+        it('::view-transition-old & do not crash', () => {
+            deepEqual(Specificity.calculate('::view-transition-old')[0].toObject(), { a: 0, b: 0, c: 0 });
+        });
         it('::view-transition-old() & do not crash', () => {
-            deepEqual(Specificity.calculate('::view-transition-old()')[0].toObject(), { a: 0, b: 0, c: 1 });
+            deepEqual(Specificity.calculate('::view-transition-old()')[0].toObject(), { a: 0, b: 0, c: 0 });
         });
         it('::view-transition-group(test)', () => {
             deepEqual(Specificity.calculate('::view-transition-group(test)')[0].toObject(), { a: 0, b: 0, c: 1 });
+        });
+        it('::view-transition-group(.cls)', () => {
+            deepEqual(Specificity.calculate('::view-transition-group(.cls)')[0].toObject(), { a: 0, b: 0, c: 1 });
+        });
+        it('::view-transition-group(*.cls)', () => {
+            deepEqual(Specificity.calculate('::view-transition-group(*.cls)')[0].toObject(), { a: 0, b: 0, c: 1 });
+        });
+        it('::view-transition-group(test.cls)', () => {
+            deepEqual(Specificity.calculate('::view-transition-group(test.cls)')[0].toObject(), { a: 0, b: 0, c: 1 });
         });
         it('::view-transition-group-children(test)', () => {
             deepEqual(Specificity.calculate('::view-transition-group-children(test)')[0].toObject(), { a: 0, b: 0, c: 1 });

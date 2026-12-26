@@ -367,20 +367,27 @@ const calculateForAST = (selectorAST) => {
                         }
                         break;
 
+                    // The specificity of a named view transition pseudo-element selector with a `*` argument
+                    // (and no class selector) is zero; with a <custom-ident> or <pt-class-selector> it is equivalent to a type selector.
+                    // Without an argument (empty/non-functional), match ::highlight() and return zero.
+                    // @ref https://drafts.csswg.org/css-view-transitions-2/#named-view-transition-pseudo
                     case 'view-transition-group':
                     case 'view-transition-group-children':
                     case 'view-transition-image-pair':
                     case 'view-transition-old':
                     case 'view-transition-new':
-                        // The specificity of a view-transition selector with a * argument is zero.
-                        if (isUniversalArgument(child.children?.first)) {
-                            break;
+                        if (child.children?.size > 0) {
+                            // The specificity of a view-transition selector with a * argument is zero.
+                            if (isUniversalArgument(child.children.first)) {
+                                break;
+                            }
+                            // The specificity of a view-transition selector with an argument is the same
+                            // as for other pseudo-elements, and is equivalent to a type selector.
+                            c += 1;
                         }
-                        // The specificity of a view-transition selector with an argument is the same
-                        // as for other pseudo - elements, and is equivalent to a type selector.
-                        c += 1;
                         break;
 
+                    // @ref https://drafts.csswg.org/css-highlight-api-1/#custom-highlight-pseudo
                     case 'highlight':
                         if (child.children?.size > 0) {
                             // The specificity of a ::highlight() selector with a * argument is zero.
