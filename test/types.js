@@ -19,6 +19,21 @@ describe('Specificity Class, manual instance', () => {
         });
     });
     describe('Instance Setters', () => {
+        it('Specificity.value', () => {
+            throws(
+                () => {
+                    s.value = { a: 0, b: 0, c: 0 };
+                },
+                {
+                    message: 'Manipulating a Specificity instance is not allowed. Instead, create a new Specificity()',
+                },
+            );
+        });
+        it('Specificity.value properties are frozen', () => {
+            throws(() => {
+                s.value.a = 99;
+            }, TypeError);
+        });
         it('Specificity.a', () => {
             throws(
                 () => {
@@ -92,6 +107,21 @@ describe('Specificity Class, manual instance, no given selector', () => {
         });
     });
     describe('Instance Setters', () => {
+        it('Specificity.value', () => {
+            throws(
+                () => {
+                    s.value = { a: 0, b: 0, c: 0 };
+                },
+                {
+                    message: 'Manipulating a Specificity instance is not allowed. Instead, create a new Specificity()',
+                },
+            );
+        });
+        it('Specificity.value properties are frozen', () => {
+            throws(() => {
+                s.value.a = 99;
+            }, TypeError);
+        });
         it('Specificity.a', () => {
             throws(
                 () => {
@@ -165,6 +195,21 @@ describe('Specificity Class', () => {
         });
     });
     describe('Instance Setters', () => {
+        it('Specificity.value', () => {
+            throws(
+                () => {
+                    s.value = { a: 0, b: 0, c: 0 };
+                },
+                {
+                    message: 'Manipulating a Specificity instance is not allowed. Instead, create a new Specificity()',
+                },
+            );
+        });
+        it('Specificity.value properties are frozen', () => {
+            throws(() => {
+                s.value.a = 99;
+            }, TypeError);
+        });
         it('Specificity.a', () => {
             throws(
                 () => {
