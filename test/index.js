@@ -354,6 +354,51 @@ describe('CALCULATE', () => {
         });
     });
 
+    describe('Escaped pseudo-class and pseudo-element names', () => {
+        it(':\\where(#id) = (0,0,0)', () => {
+            deepEqual(Specificity.calculate(':\\where(#id)')[0].toObject(), { a: 0, b: 0, c: 0 });
+        });
+        it(':w\\68 ere(#id) = (0,0,0)', () => {
+            deepEqual(Specificity.calculate(':w\\68 ere(#id)')[0].toObject(), { a: 0, b: 0, c: 0 });
+        });
+        it(':\\is(#id) = (1,0,0)', () => {
+            deepEqual(Specificity.calculate(':\\is(#id)')[0].toObject(), { a: 1, b: 0, c: 0 });
+        });
+        it(':\\not(#id) = (1,0,0)', () => {
+            deepEqual(Specificity.calculate(':\\not(#id)')[0].toObject(), { a: 1, b: 0, c: 0 });
+        });
+        it(':\\has(#id) = (1,0,0)', () => {
+            deepEqual(Specificity.calculate(':\\has(#id)')[0].toObject(), { a: 1, b: 0, c: 0 });
+        });
+        it(':\\nth-child(2n of #id) = (1,1,0)', () => {
+            deepEqual(Specificity.calculate(':\\nth-child(2n of #id)')[0].toObject(), { a: 1, b: 1, c: 0 });
+        });
+        it(':\\host(#id) = (1,1,0)', () => {
+            deepEqual(Specificity.calculate(':\\host(#id)')[0].toObject(), { a: 1, b: 1, c: 0 });
+        });
+        it(':\\62 efore = (0,0,1)', () => {
+            deepEqual(Specificity.calculate(':\\62 efore')[0].toObject(), { a: 0, b: 0, c: 1 });
+        });
+        it(':bef\\ore = (0,0,1)', () => {
+            deepEqual(Specificity.calculate(':bef\\ore')[0].toObject(), { a: 0, b: 0, c: 1 });
+        });
+        it('::\\slotted(#id) = (1,0,1)', () => {
+            deepEqual(Specificity.calculate('::\\slotted(#id)')[0].toObject(), { a: 1, b: 0, c: 1 });
+        });
+        it('::\\view-transition-group(*) = (0,0,0)', () => {
+            deepEqual(Specificity.calculate('::\\view-transition-group(*)')[0].toObject(), { a: 0, b: 0, c: 0 });
+        });
+        it('::\\highlight(*) = (0,0,0)', () => {
+            deepEqual(Specificity.calculate('::\\highlight(*)')[0].toObject(), { a: 0, b: 0, c: 0 });
+        });
+        it('::\\63 ue(b) = (0,0,2)', () => {
+            deepEqual(Specificity.calculate('::\\63 ue(b)')[0].toObject(), { a: 0, b: 0, c: 2 });
+        });
+        it('::c\\ue(b) = (0,0,2)', () => {
+            deepEqual(Specificity.calculate('::c\\ue(b)')[0].toObject(), { a: 0, b: 0, c: 2 });
+        });
+    });
+
     // @ref https://developer.mozilla.org/en-US/docs/Web/CSS/Type_selectors#namespaces
     describe('Namespaced Selectors', () => {
         it('ns|* = (0,0,0)', () => {

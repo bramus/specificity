@@ -2,6 +2,25 @@ import parse from 'css-tree/selector-parser';
 import Specificity from '../index.js';
 import { max } from './../util/index.js';
 
+// Decode CSS escape sequences in identifiers so escaped pseudo names match their canonical form.
+// @ref https://drafts.csswg.org/css-syntax-3/#consume-escaped-code-point
+const unescapeIdent = (ident) => {
+    if (!ident.includes('\\')) {
+        return ident;
+    }
+
+    return ident.replace(/\\([0-9a-fA-F]{1,6}(?:\r\n|[ \t\r\n\f])?|[\s\S])/g, (_, escape) => {
+        if (/^[0-9a-fA-F]/.test(escape)) {
+            const codePoint = parseInt(escape, 16);
+            if (codePoint === 0 || codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff)) {
+                return '\uFFFD';
+            }
+            return String.fromCodePoint(codePoint);
+        }
+        return escape;
+    });
+};
+
 // css-tree keeps the argument of some pseudo-elements as a Raw node.
 // Parse it as a selector, so css-tree drops any whitespace and comments around the argument.
 const isUniversalArgument = (node) => {
@@ -105,7 +124,7 @@ const calculateForAST = (selectorAST) => {
                 break;
 
             case 'PseudoClassSelector':
-                switch (child.name.toLowerCase()) {
+                switch (unescapeIdent(child.name).toLowerCase()) {
                     // “The specificity of a :where() pseudo-class is replaced by zero.”
                     case 'where':
                         // Noop :)
@@ -199,7 +218,7 @@ const calculateForAST = (selectorAST) => {
                 break;
 
             case 'PseudoElementSelector':
-                switch (child.name.toLowerCase()) {
+                switch (unescapeIdent(child.name).toLowerCase()) {
                     // The specificity of ::cue() and ::cue-region() is that of a pseudo-element,
                     // plus the specificity of its selector argument.
                     // @ref https://w3c.github.io/webvtt/#the-cue-pseudo-element
