@@ -21,6 +21,27 @@ const unescapeIdent = (ident) => {
     });
 };
 
+// Strip an optional namespace prefix separated by an unescaped `|`.
+// @ref https://drafts.csswg.org/selectors-4/#type-nmsp
+// @ref https://drafts.csswg.org/css-syntax-3/#consume-escaped-code-point
+const stripNamespace = (name) => {
+    if (!name.includes('|')) {
+        return name;
+    }
+
+    for (let i = 0; i < name.length; i += 1) {
+        if (name[i] === '\\') {
+            i += 1;
+            continue;
+        }
+        if (name[i] === '|') {
+            return name.slice(i + 1);
+        }
+    }
+
+    return name;
+};
+
 // css-tree keeps the argument of some pseudo-elements as a Raw node.
 // Parse it as a selector, so css-tree drops any whitespace and comments around the argument.
 const isUniversalArgument = (node) => {
@@ -290,14 +311,10 @@ const calculateForAST = (selectorAST) => {
                 break;
 
             case 'TypeSelector':
-                // Omit namespace
-                let typeSelector = child.name;
-                if (typeSelector.includes('|')) {
-                    typeSelector = typeSelector.split('|')[1];
-                }
-
-                // “Ignore the universal selector”
-                if (typeSelector !== '*') {
+                // Omit namespace and ignore the universal selector.
+                // @ref https://drafts.csswg.org/selectors-4/#type-nmsp
+                // @ref https://drafts.csswg.org/selectors-4/#specificity-rules
+                if (stripNamespace(child.name) !== '*') {
                     c += 1;
                 }
                 break;

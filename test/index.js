@@ -404,8 +404,29 @@ describe('CALCULATE', () => {
         it('ns|* = (0,0,0)', () => {
             deepEqual(Specificity.calculate('ns|*')[0].toObject(), { a: 0, b: 0, c: 0 });
         });
+        it('*|* = (0,0,0)', () => {
+            deepEqual(Specificity.calculate('*|*')[0].toObject(), { a: 0, b: 0, c: 0 });
+        });
+        it('|* = (0,0,0)', () => {
+            deepEqual(Specificity.calculate('|*')[0].toObject(), { a: 0, b: 0, c: 0 });
+        });
+        it('a\\|b|* = (0,0,0)', () => {
+            deepEqual(Specificity.calculate('a\\|b|*')[0].toObject(), { a: 0, b: 0, c: 0 });
+        });
+        it('a\\\\|* = (0,0,0)', () => {
+            deepEqual(Specificity.calculate('a\\\\|*')[0].toObject(), { a: 0, b: 0, c: 0 });
+        });
         it('ns|a = (0,0,1)', () => {
             deepEqual(Specificity.calculate('ns|a')[0].toObject(), { a: 0, b: 0, c: 1 });
+        });
+        it('a\\|b|div = (0,0,1)', () => {
+            deepEqual(Specificity.calculate('a\\|b|div')[0].toObject(), { a: 0, b: 0, c: 1 });
+        });
+        it('ns|\\* = (0,0,1)', () => {
+            deepEqual(Specificity.calculate('ns|\\*')[0].toObject(), { a: 0, b: 0, c: 1 });
+        });
+        it('\\* = (0,0,1)', () => {
+            deepEqual(Specificity.calculate('\\*')[0].toObject(), { a: 0, b: 0, c: 1 });
         });
     });
 
