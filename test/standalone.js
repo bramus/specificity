@@ -35,10 +35,18 @@ describe('STANDALONE EXPORTS', async () => {
 
     describe('Every export entry exposes an existing TypeScript declaration file', () => {
         for (const [key, contents] of Object.entries(packageinfo.exports)) {
-            it(`${key} defines types (${contents.types})`, () => {
-                ok(contents.types);
-                ok(existsSync(resolve(__dirname, '..', contents.types)));
-            });
+            if (typeof contents.types === 'string') {
+                it(`${key} defines types (${contents.types})`, () => {
+                    ok(existsSync(resolve(__dirname, '..', contents.types)));
+                });
+            } else {
+                for (const [condition, target] of Object.entries(contents)) {
+                    it(`${key} (${condition}) defines types (${target.types})`, () => {
+                        ok(target.types);
+                        ok(existsSync(resolve(__dirname, '..', target.types)));
+                    });
+                }
+            }
         }
     });
 });

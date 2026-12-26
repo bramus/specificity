@@ -7,10 +7,18 @@
   "module": "./dist/index.js",
   "exports": {
     ".": {
-      "types": "./index.d.ts",
-      "browser": "./dist/index.js",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "browser": {
+        "types": "./index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "import": {
+        "types": "./index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./core": {
       "types": "./src/core/index.d.ts",
@@ -39,7 +47,8 @@
     "bin",
     "src",
     "dist",
-    "index.d.ts"
+    "index.d.ts",
+    "index.d.cts"
   ],
   "types": "./index.d.ts",
   "bin": {
