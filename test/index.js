@@ -738,6 +738,13 @@ describe('SORT', () => {
                 sortedHighToLow,
             );
         });
+        it('sortDesc preserves input order for equal specificities', () => {
+            const equalObjects = Specificity.calculate('#a, #b, .c');
+            deepEqual(
+                Specificity.sortDesc(...equalObjects).map((s) => s.selectorString()),
+                ['#a', '#b', '.c'],
+            );
+        });
     });
 });
 
@@ -759,6 +766,10 @@ describe('FILTER', () => {
     describe('max (using Specificity Instances)', () => {
         it('max(notSortedObjects)', () => {
             deepEqual(Specificity.max(...notSortedObjects).value, sHigh);
+        });
+        it('max preserves first item on equal specificities', () => {
+            const [s1, s2] = Specificity.calculate('#a, #b');
+            deepEqual(Specificity.max(s1, s2).selectorString(), '#a');
         });
     });
 
