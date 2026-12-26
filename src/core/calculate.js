@@ -19,6 +19,68 @@ const isUniversalArgument = (node) => {
     }
 };
 
+// Parse a compound-selector argument for :host(), :host-context(), and ::slotted().
+// Handles both Selector AST nodes and Raw nodes (e.g. from pre-parsed ASTs or escaped pseudo names).
+// Workaround for css-tree allowing complex selectors where CSS Scoping only allows <compound-selector>:
+// truncate at the first Combinator.
+// @ref https://drafts.csswg.org/css-scoping-1/#host-selector
+// @ref https://drafts.csswg.org/css-scoping-1/#slotted-pseudo
+const getCompoundArgumentAST = (node) => {
+    let selectorNode = node;
+
+    if (node?.type === 'Raw' && typeof node.value === 'string') {
+        if (!node.value.trim()) {
+            return null;
+        }
+        try {
+            selectorNode = parse(node.value, {
+                context: 'selector',
+            });
+        } catch (e) {
+            return null;
+        }
+    }
+
+    if (!selectorNode?.children) {
+        return null;
+    }
+
+    const childAST = { type: 'Selector', children: [] };
+    let foundCombinator = false;
+    selectorNode.children.forEach((entry) => {
+        if (foundCombinator) return false;
+        if (entry.type === 'Combinator') {
+            foundCombinator = true;
+            return false;
+        }
+        childAST.children.push(entry);
+    });
+
+    return childAST.children.length > 0 ? childAST : null;
+};
+
+// Extract the `of <selector-list>` argument from an :nth-child() / :nth-last-child() child node,
+// including when css-tree kept the argument as a Raw node.
+// @ref https://drafts.csswg.org/selectors-4/#the-nth-child-pseudo
+const getNthSelectorList = (node) => {
+    if (node?.selector) {
+        return node.selector;
+    }
+
+    if (node?.type === 'Raw' && typeof node.value === 'string' && node.value.trim()) {
+        try {
+            const parsed = parse(`:nth-child(${node.value})`, {
+                context: 'selector',
+            });
+            return parsed.children.first?.children?.first?.selector || null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    return null;
+};
+
 /** @param {import('css-tree').Selector} selectorAST */
 const calculateForAST = (selectorAST) => {
     // Quit while you're ahead
@@ -64,59 +126,60 @@ const calculateForAST = (selectorAST) => {
                     case 'has':
                         if (child.children?.first) {
                             // Calculate Specificity from nested SelectorList
-                            const max1 = max(...calculate(child.children.first));
+                            const specificities = calculate(child.children.first);
+                            if (specificities.length > 0) {
+                                const max1 = max(...specificities);
 
-                            // Adjust orig specificity
-                            a += max1.a;
-                            b += max1.b;
-                            c += max1.c;
+                                // Adjust orig specificity
+                                a += max1.a;
+                                b += max1.b;
+                                c += max1.c;
+                            }
                         }
 
                         break;
 
                     // “The specificity of an :nth-child() or :nth-last-child() selector is the specificity of the pseudo class itself (counting as one pseudo-class selector) plus the specificity of the most specific complex selector in its selector list argument”
+                    // @ref https://drafts.csswg.org/selectors-4/#specificity-rules
                     case 'nth-child':
                     case 'nth-last-child':
                         b += 1;
 
-                        if (child.children?.first?.selector) {
-                            // Calculate Specificity from SelectorList
-                            const max2 = max(...calculate(child.children.first.selector));
+                        if (child.children?.first) {
+                            const nthSelector = getNthSelectorList(child.children.first);
+                            if (nthSelector) {
+                                // Calculate Specificity from SelectorList
+                                const specificities = calculate(nthSelector);
+                                if (specificities.length > 0) {
+                                    const max2 = max(...specificities);
 
-                            // Adjust orig specificity
-                            a += max2.a;
-                            b += max2.b;
-                            c += max2.c;
+                                    // Adjust orig specificity
+                                    a += max2.a;
+                                    b += max2.b;
+                                    c += max2.c;
+                                }
+                            }
                         }
                         break;
 
                     // “The specificity of :host is that of a pseudo-class. The specificity of :host() is that of a pseudo-class, plus the specificity of its argument.”
                     // “The specificity of :host-context() is that of a pseudo-class, plus the specificity of its argument.”
+                    // @ref https://drafts.csswg.org/css-scoping-1/#host-selector
                     case 'host-context':
                     case 'host':
                         b += 1;
 
-                        if (child.children?.first?.children) {
-                            // Workaround to a css-tree bug in which it allows complex selectors instead of only compound selectors
-                            // We work around it by filtering out any Combinator and successive Selectors
-                            const childAST = { type: 'Selector', children: [] };
-                            let foundCombinator = false;
-                            child.children.first.children.forEach((entry) => {
-                                if (foundCombinator) return false;
-                                if (entry.type === 'Combinator') {
-                                    foundCombinator = true;
-                                    return false;
-                                }
-                                childAST.children.push(entry);
-                            });
+                        if (child.children?.first) {
+                            const childAST = getCompoundArgumentAST(child.children.first);
+                            if (childAST) {
+                                // Calculate Specificity from Selector
+                                const childSpecificity = calculateForAST(childAST);
 
-                            // Calculate Specificity from Selector
-                            const childSpecificity = calculate(childAST)[0];
-
-                            // Adjust orig specificity
-                            a += childSpecificity.a;
-                            b += childSpecificity.b;
-                            c += childSpecificity.c;
+                                // Adjust orig specificity
+                                a += childSpecificity.a;
+                                b += childSpecificity.b;
+                                c += childSpecificity.c;
+                            }
                         }
                         break;
 
@@ -161,27 +224,17 @@ const calculateForAST = (selectorAST) => {
                     case 'slotted':
                         c += 1;
 
-                        if (child.children?.first?.children) {
-                            // Workaround to a css-tree bug in which it allows complex selectors instead of only compound selectors
-                            // We work around it by filtering out any Combinator and successive Selectors
-                            const childAST = { type: 'Selector', children: [] };
-                            let foundCombinator = false;
-                            child.children.first.children.forEach((entry) => {
-                                if (foundCombinator) return false;
-                                if (entry.type === 'Combinator') {
-                                    foundCombinator = true;
-                                    return false;
-                                }
-                                childAST.children.push(entry);
-                            });
+                        if (child.children?.first) {
+                            const childAST = getCompoundArgumentAST(child.children.first);
+                            if (childAST) {
+                                // Calculate Specificity from Selector
+                                const childSpecificity = calculateForAST(childAST);
 
-                            // Calculate Specificity from Selector
-                            const childSpecificity = calculate(childAST)[0];
-
-                            // Adjust orig specificity
-                            a += childSpecificity.a;
-                            b += childSpecificity.b;
-                            c += childSpecificity.c;
+                                // Adjust orig specificity
+                                a += childSpecificity.a;
+                                b += childSpecificity.b;
+                                c += childSpecificity.c;
+                            }
                         }
                         break;
 
@@ -261,6 +314,10 @@ const convertToAST = (source) => {
 
         // Manually parsing subtree when the child is of the type Raw, most likely due to https://github.com/csstree/csstree/issues/151
         if (source.type && source.type === 'Raw') {
+            if (!source.value || !source.value.trim()) {
+                return { type: 'SelectorList', children: [] };
+            }
+
             try {
                 return parse(source.value, {
                     context: 'selectorList',
@@ -282,7 +339,7 @@ const convertToAST = (source) => {
  */
 const calculate = (selector) => {
     // Quit while you're ahead
-    if (!selector) {
+    if (!selector || ((typeof selector === 'string' || selector instanceof String) && !selector.trim())) {
         return [];
     }
 
@@ -292,7 +349,7 @@ const calculate = (selector) => {
 
     // Selector?
     if (ast.type === 'Selector') {
-        return [calculateForAST(selector)];
+        return [calculateForAST(ast)];
     }
 
     // SelectorList?

@@ -371,9 +371,12 @@ describe('CALCULATE', () => {
         });
     });
 
-    describe('Calculate accepts an empty value', () => {
+    describe('Calculate accepts an empty or whitespace-only value', () => {
         it('"" = []', () => {
             deepEqual(Specificity.calculate(''), []);
+        });
+        it('"   " = []', () => {
+            deepEqual(Specificity.calculate('   '), []);
         });
     });
 
@@ -415,6 +418,74 @@ describe('CALCULATE_FOR_SELECTOR_AST', () => {
         });
         it('.foo :is(.bar, #baz) = (1,1,0)', () => {
             deepEqual(Specificity.calculateForAST(parse('.foo :is(.bar, #baz)', { context: 'selector' })).toObject(), { a: 1, b: 1, c: 0 });
+        });
+    });
+
+    describe('Edge cases with empty lists and Raw AST children', () => {
+        it(':is() with empty SelectorList does not crash', () => {
+            const ast = {
+                type: 'Selector',
+                children: [
+                    {
+                        type: 'PseudoClassSelector',
+                        name: 'is',
+                        children: { first: { type: 'SelectorList', children: [] } },
+                    },
+                ],
+            };
+            deepEqual(Specificity.calculateForAST(ast).toObject(), { a: 0, b: 0, c: 0 });
+        });
+        it(':is() with empty Raw child does not crash', () => {
+            const ast = {
+                type: 'Selector',
+                children: [
+                    {
+                        type: 'PseudoClassSelector',
+                        name: 'is',
+                        children: { first: { type: 'Raw', value: '' } },
+                    },
+                ],
+            };
+            deepEqual(Specificity.calculateForAST(ast).toObject(), { a: 0, b: 0, c: 0 });
+        });
+        it(':host() with Raw child', () => {
+            const ast = {
+                type: 'Selector',
+                children: [
+                    {
+                        type: 'PseudoClassSelector',
+                        name: 'host',
+                        children: { first: { type: 'Raw', value: '#foo.bar' } },
+                    },
+                ],
+            };
+            deepEqual(Specificity.calculateForAST(ast).toObject(), { a: 1, b: 2, c: 0 });
+        });
+        it('::slotted() with Raw child', () => {
+            const ast = {
+                type: 'Selector',
+                children: [
+                    {
+                        type: 'PseudoElementSelector',
+                        name: 'slotted',
+                        children: { first: { type: 'Raw', value: 'div#foo' } },
+                    },
+                ],
+            };
+            deepEqual(Specificity.calculateForAST(ast).toObject(), { a: 1, b: 0, c: 2 });
+        });
+        it(':nth-child() with Raw child', () => {
+            const ast = {
+                type: 'Selector',
+                children: [
+                    {
+                        type: 'PseudoClassSelector',
+                        name: 'nth-child',
+                        children: { first: { type: 'Raw', value: '2n+1 of #foo, .bar' } },
+                    },
+                ],
+            };
+            deepEqual(Specificity.calculateForAST(ast).toObject(), { a: 1, b: 1, c: 0 });
         });
     });
 });
